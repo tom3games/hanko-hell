@@ -604,7 +604,7 @@ function go(v) {
 function applyLang() {
   document.documentElement.lang = S.lang
   for (const el of $$('[data-t]')) { const k = el.dataset.t; if (k === 'titleHtml') el.innerHTML = T(k); else el.textContent = T(k) }
-  document.title = T('title'); $('#langTxt').textContent = T('lang')
+  document.title = T('title'); $('#langTxt').textContent = T('lang'); $('#bTitle').setAttribute('aria-label', S.lang === 'en' ? 'Title' : 'タイトルへ')
   $('#howList').innerHTML = T(isTouch() ? 'howSp' : 'howPc').map(s => `<li>${s}</li>`).join('')
   $('#ngList').innerHTML = NG.map(n => `<div><span class="ic x">${ICONS[n.id]}</span>${S.lang === 'ja' ? n.ja : n.en}</div>`).join('')
   buildDocTextures()
@@ -712,16 +712,6 @@ function wrapText(x, s, X, Y, maxW, lh) {
   let line = '', y = Y; for (const p of parts) { if (x.measureText(line + p).width > maxW && line) { x.fillText(line, X, y); y += lh; line = '' } line += p } x.fillText(line, X, y)
 }
 async function cardBlob() { const c = await drawCard(); return new Promise(r => c.toBlob(r, 'image/png')) }
-async function saveImage() {
-  const blob = await cardBlob(); if (!blob) return 'fail'
-  const file = new File([blob], 'hanko-hell.png', { type: 'image/png' })
-  if (navigator.canShare && navigator.share && isTouch()) {
-    try { if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: T('title'), text: `${T('title')} ${T('resGrade')} ${S.lang === 'ja' ? GRADES[S.result.gi].ja : GRADES[S.result.gi].en} https://tom3games.github.io/hanko-hell/` }); toast(T('shared')); return 'shared' } }
-    catch (e) { if (e && e.name === 'AbortError') return 'abort' }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hanko-hell.png'; document.body.appendChild(a); a.click(); a.remove()
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(T('saved')); return 'download'
-}
 const PUBLIC_URL = 'https://tom3games.github.io/hanko-hell/'
 function xPost() {
   const R = S.result, g = GRADES[R.gi], ja = S.lang === 'ja'
@@ -773,7 +763,6 @@ async function boot() {
   on('#bHow', () => { Snd.sfx('tap'); go('how') })
   on('#bHowBack', () => { Snd.sfx('tap'); go('title') })
   on('#bAgain', () => { Snd.sfx('tap'); startGame() })
-  on('#bSave', () => saveImage())
   on('#bX', () => { Snd.sfx('tap'); openX() })
   on('#bTitle', () => { Snd.sfx('tap'); go('title') })
   on('#bLang', () => { S.lang = S.lang === 'ja' ? 'en' : 'ja'; try { localStorage.setItem('hh.lang', S.lang) } catch (e) {} applyLang() })
@@ -798,7 +787,7 @@ photoTex = canvasTex(256, 330, (x, w, h) => { x.fillStyle = '#cfe3f0'; x.fillRec
 
 // 検証用の窓口
 window.hh = {
-  S, press, startGame, showResult, drawCard, saveImage, xPost, openX, go, fitCamera, makeResult, GRADES, NG, Snd, toScreen, boss, hand,
+  S, press, startGame, showResult, drawCard, xPost, openX, go, fitCamera, makeResult, GRADES, NG, Snd, toScreen, boss, hand,
   setLang: l => { S.lang = l; applyLang() },
   dbg: {
     pause: v => { paused = v; acc = 0; lastT = performance.now() },
