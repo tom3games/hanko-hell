@@ -604,7 +604,7 @@ function go(v) {
 function applyLang() {
   document.documentElement.lang = S.lang
   for (const el of $$('[data-t]')) { const k = el.dataset.t; if (k === 'titleHtml') el.innerHTML = T(k); else el.textContent = T(k) }
-  document.title = T('title'); $('#langTxt').textContent = T('lang'); $('#bTitle').setAttribute('aria-label', S.lang === 'en' ? 'Title' : 'タイトルへ')
+  document.title = T('title'); $('#langTxt').textContent = T('lang'); $('#bTitle').setAttribute('aria-label', S.lang === 'en' ? 'Title' : 'タイトルへ'); $('#bX').setAttribute('aria-label', S.lang === 'en' ? 'Post on X' : 'Xでポスト')
   $('#howList').innerHTML = T(isTouch() ? 'howSp' : 'howPc').map(s => `<li>${s}</li>`).join('')
   $('#ngList').innerHTML = NG.map(n => `<div><span class="ic x">${ICONS[n.id]}</span>${S.lang === 'ja' ? n.ja : n.en}</div>`).join('')
   buildDocTextures()
