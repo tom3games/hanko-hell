@@ -2,10 +2,11 @@
 import './mute-auto.mjs'  // テスト中は絶対に音を出さない（playwright を無音に差し替え）
 import { chromium, webkit } from 'playwright'
 import { spawn } from 'node:child_process'
-import { mkdirSync, statSync } from 'node:fs'
+import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 const ROOT = import.meta.dirname
 mkdirSync(ROOT + '/shots', { recursive: true })
 const PORT = +process.env.PORT || 5591
+const setL = async (q, l) => { await q.click('#bLang'); await q.click(`#langMenu [data-l=${l}]`) }
 const server = spawn(process.execPath, ['server.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT) } })
 await new Promise(r => setTimeout(r, 400))
 const URL0 = `http://localhost:${PORT}/`
@@ -73,7 +74,7 @@ const xCheck = async (p, ns, want, tag, pub) => {
 // 保存・Xボタンの文字が1行に収まっている（折り返しなし）
 const oneLine = p => p.evaluate(() => {
   const bad = []
-  for (const id of ['#bSave', '#bX']) { const b = document.querySelector(id); if (!b) { bad.push(id + ':none'); continue }
+  for (const id of ['#bX']) { const b = document.querySelector(id); if (!b) { bad.push(id + ':none'); continue }
     const sp = [...b.querySelectorAll('span')].pop() || b, rg = document.createRange(); rg.selectNodeContents(sp)
     const tops = new Set([...rg.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top)))
     const br = b.getBoundingClientRect(), sr = sp.getBoundingClientRect()
@@ -197,9 +198,8 @@ await t('結果画像: 1080x1350 で描けている（押したハンコの並�
   const r = await p.evaluate(async () => { const c = await hh.drawCard(); const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data; let red = 0; for (let i = 0; i < d.length; i += 4 * 7) if (d[i] > 180 && d[i + 1] < 90 && d[i + 2] < 90) red++; return [c.width, c.height, red, c.toDataURL('image/png').length] })
   expect(r[0] === 1080 && r[1] === 1350 && r[2] > 3000, r); return r
 })
-await t('画像を保存でダウンロードされる（PC）', async () => {
-  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('#bSave')])
-  const path = ROOT + '/shots/card-ja.png'; await dl.saveAs(path); expect(dl.suggestedFilename() === 'hanko-hell.png' && statSync(path).size > 50000, dl.suggestedFilename()); return Math.round(statSync(path).size / 1024) + 'KB'
+await t('結果の画像が作れて保存できる（画像を保存ボタンは結果画面から外した。drawCard で確認）', async () => {
+  const url = await p.evaluate(async () => (await hh.drawCard()).toDataURL('image/png')); const path = ROOT + '/shots/card-ja.png'; writeFileSync(path, Buffer.from(url.split(',')[1], 'base64')); expect(statSync(path).size > 50000, statSync(path).size); return Math.round(statSync(path).size / 1024) + 'KB'
 })
 await t('Xでポスト: 押すと結果入りの x.com/intent/post が新しいタブで開く', async () => {
   const w = await p.evaluate(() => { const R = hh.S.result, g = hh.GRADES[R.gi]; return [g.ja, g.nja, R.done + '件', R.score + '点'] })
@@ -213,7 +213,7 @@ await t('事故だらけ: 押してしまった物の一覧と課長のコメン
   expect(r.ng >= 3 && rows >= 1 && r.cm, JSON.stringify([r, rows])); return { ...r, rows }
 })
 await p.screenshot({ path: ROOT + '/shots/06-result-ng.png' })
-{ const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bSave')]); await dl.saveAs(ROOT + '/shots/card-ng.png') }
+{ const url = await p.evaluate(async () => (await hh.drawCard()).toDataURL('image/png')); writeFileSync(ROOT + '/shots/card-ng.png', Buffer.from(url.split(',')[1], 'base64')) }
 await t('もう一回ですぐ始まる', async () => { await p.click('#bAgain'); const r = await p.evaluate(() => [hh.S.view, hh.S.mode, hh.S.score]); expect(r[0] === 'play' && r[1] === 'count' && r[2] === 0, r); return r })
 
 // ---------- 実際の操作（クリック・スペース）と実時間
@@ -237,14 +237,14 @@ await t('fps（ヘッドレス Chromium・ソフト描画）', async () => { awa
 
 // ---------- 英語
 await t('英語: タイトル・遊び方・結果が英語になる', async () => {
-  await p.evaluate(() => { hh.dbg.pause(true); hh.go('title') }); await p.click('#bLang')
+  await p.evaluate(() => { hh.dbg.pause(true); hh.go('title') }); await setL(p, 'en')
   const r = await p.evaluate(async () => { const title = document.querySelector('.logo .main').textContent; hh.go('how'); const how = document.querySelector('#howList').textContent; hh.dbg.quiet(true); hh.startGame(3); hh.dbg.autoplay('straight'); hh.dbg.step(60 * 50 + 160); hh.dbg.autoplay(null); hh.dbg.quiet(false); hh.dbg.pause(false); return { title, how, grade: document.querySelector('#rGrade').textContent } })
   await p.waitForTimeout(2800)
   const boss = await p.evaluate(() => document.querySelector('#rBossTxt').textContent + ' / ' + document.querySelector('#rNick').textContent)
   r.how = r.how.slice(0, 200); expect(r.title.includes('STAMP') && /Space/.test(r.how) && /Rank|Dan|Grand/.test(r.grade) && !/[ぁ-ん]/.test(boss), JSON.stringify(r) + boss); return { ...r, boss }
 })
 await p.screenshot({ path: ROOT + '/shots/07-result-en.png' })
-{ const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#bSave')]); await dl.saveAs(ROOT + '/shots/card-en.png') }
+{ const url = await p.evaluate(async () => (await hh.drawCard()).toDataURL('image/png')); writeFileSync(ROOT + '/shots/card-en.png', Buffer.from(url.split(',')[1], 'base64')) }
 await t('英語: Post on X も英語の結果とハッシュタグで開く', async () => {
   const w = await p.evaluate(() => { const R = hh.S.result, g = hh.GRADES[R.gi]; return [g.en, g.nen, R.done, R.score] })
   const r = await xCheck(p, 'hh', w, '#StampHell', 'https://tom3games.github.io/hanko-hell/'); expect(r.label === 'Post on X', r.label); return r
@@ -253,6 +253,44 @@ await t('英語の結果画面ではみ出しなし', async () => { const o = aw
 await t('通しでエラーなし（Chromium）', async () => { expect(p.errs.length === 0, p.errs.join('|')) })
 await p.close()
 
+
+// ---------- 韓国語（2026-12-02）
+const JPK = /[ぁ-んァ-ヶ一-龠「」]/
+async function koRun(browser0, shot, opts) {
+  const q = await open(browser0, opts, true)
+  await q.evaluate(() => { hh.dbg.pause(true); hh.go('title') }); await setL(q, 'ko')
+  const seen = {}, bad = []
+  seen.title = await q.evaluate(() => document.querySelector('#vTitle').innerText + document.title + document.querySelector('#bLang').textContent)
+  let o = await overflow(q); if (o.bad.length) bad.push('title ' + o.bad); await q.screenshot({ path: ROOT + `/shots/ko-${shot}-title.png` })
+  seen.how = await q.evaluate(() => { hh.go('how'); return document.querySelector('#vHow').innerText }); await q.screenshot({ path: ROOT + `/shots/ko-${shot}-how.png` })
+  const r = await q.evaluate(async () => { hh.dbg.quiet(true); hh.startGame(3); hh.dbg.autoplay('straight'); hh.dbg.step(60 * 20); const play = document.querySelector('#vPlay') ? document.querySelector('#vPlay').innerText : document.body.innerText; hh.dbg.step(60 * 30 + 160); hh.dbg.autoplay(null); hh.dbg.quiet(false); hh.dbg.pause(false); return { play } })
+  seen.play = r.play + await q.evaluate(() => [...document.querySelectorAll('#hud *,#fx *')].map(e => e.textContent).join(' '))
+  await q.waitForTimeout(2800)
+  seen.result = await q.evaluate(() => document.querySelector('#vResult').innerText + document.querySelector('#rBossTxt').textContent + JSON.stringify(hh.xPost()))
+  await q.screenshot({ path: ROOT + `/shots/ko-${shot}-result.png` })
+  // 押してはいけない物を全部押したときの文言
+  const ng = await q.evaluate(() => { const out = []; for (const n of hh.NG) out.push(n['b' + 'ko'] + n['s' + 'ko'] + n.ko + n.lko + n.mko); return out.join(' ') })
+  seen.ng = ng
+  o = await overflow(q); const f = await fit(q); if (o.bad.length || f.over.length) bad.push('result ' + o.bad + f.over)
+  const card = await q.evaluate(async () => (await hh.drawCard()).width)
+  const errs = q.errs.filter(e => !/ResizeObserver loop/.test(e)); await q.context().close()
+  for (const [k, v] of Object.entries(seen)) if (JPK.test(v.replace(/^.*?(?=[가-힣])/s, m => m)) || !/[가-힣]/.test(v)) bad.push(k + ':' + v.slice(0, 100))
+  return { bad, errs, card }
+}
+await t('韓国語の通し: タイトル・遊び方・遊び中・結果・Xの文・押してはいけない物にかな漢字「」が残らない', async () => {
+  const r = await koRun(browser, 's360', { locale: 'ko-KR', viewport: { width: 360, height: 640 } }); expect(!r.bad.length && !r.errs.length && r.card === 1080, JSON.stringify(r)); return true
+})
+await t('韓国語: ?lang=ko と韓国語の端末で韓国語、一覧から選べる・外を押すと閉じ下に通さない', async () => {
+  const c1 = await browser.newContext({ locale: 'ko-KR' }); const a = await c1.newPage(); await a.goto(URL0); await a.waitForFunction(() => window.__hhReady)
+  const k1 = await a.evaluate(() => [document.documentElement.lang, document.querySelector('#bLang').textContent]); await c1.close()
+  const c2 = await browser.newContext({ locale: 'ja-JP' }); const b = await c2.newPage(); await b.goto(URL0 + '?lang=ko'); await b.waitForFunction(() => window.__hhReady)
+  const k2 = await b.evaluate(() => document.documentElement.lang); await b.click('#bLang'); const items = await b.evaluate(() => [...document.querySelectorAll('#langMenu button')].map(x => x.textContent + ':' + x.getAttribute('aria-checked')).join()); await b.click('#bLang')
+  const seq = []; for (const l of ['ja', 'en', 'ko']) { await setL(b, l); seq.push(await b.evaluate(() => document.documentElement.lang)) }
+  await b.click('#bLang'); await b.mouse.click(8, 300); const closed = await b.evaluate(() => document.getElementById('langMenu').hidden)
+  await b.click('#bLang'); await b.click('#bStart', { force: true }); const through = await b.evaluate(() => hh.S.view === 'title' && document.getElementById('langMenu').hidden)
+  await c2.close()
+  expect(k1[0] === 'ko' && k1[1] === '한국' && k2 === 'ko' && items === '日本語:false,English:false,한국어:true' && seq.join() === 'ja,en,ko' && closed && through, JSON.stringify({ k1, k2, items, seq, closed, through })); return { k1, seq }
+})
 // ---------- 初回のチュートリアル
 p = await open(browser, {}, false)
 await t('初回はチュートリアルの吹き出しが出て、書類が線に来たら「いま！」になる', async () => {
@@ -269,7 +307,7 @@ await p.close()
 for (const [w, h, name0, en] of [...SIZES, [360, 640, 'small', 1], [667, 375, 'land-se', 1]]) {
   const name = name0 + (en ? '-en' : '')
   const q = await open(browser, { viewport: { width: w, height: h } })
-  if (en) { await q.click('#bLang'); await q.waitForTimeout(100) }
+  if (en) { await setL(q, 'en'); await q.waitForTimeout(100) }
   const views = {}
   await q.waitForTimeout(300)
   views.title = await fit(q); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-title.png` })
@@ -305,6 +343,7 @@ for (const [w, h] of [[390, 844], [844, 390]]) {
   })
   await t(`WebKit ${w}x${h}: 結果画像が描ける`, async () => { const r = await wp.evaluate(async () => { const c = await hh.drawCard(); return [c.width, c.height] }); expect(r[0] === 1080, r) })
   await t(`WebKit ${w}x${h}: はみ出し・エラーなし`, async () => { const o = await overflow(wp), f = await fit(wp); expect(o.sw <= o.W && !o.bad.length && !f.over.length && wp.errs.length === 0, JSON.stringify([o, f]) + wp.errs.join('|')) })
+  await t('WebKit 韓国語: 通し', async () => { const r = await koRun(wb, 'webkit', { isMobile: true, hasTouch: true, deviceScaleFactor: 2, viewport: { width: 390, height: 844 }, locale: 'ko-KR' }); expect(!r.bad.length && !r.errs.length && r.card === 1080, JSON.stringify(r)); return true })
   await wb.close()
 }
 server.kill()

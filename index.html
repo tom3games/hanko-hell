@@ -17,7 +17,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='27' fill='%23fbf6ea' stroke='%23d6332b' stroke-width='6'/%3E%3Cpath d='M22 22h20M32 22v24M22 34h20' stroke='%23d6332b' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&family=Gothic+A1:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 <style>
 [hidden]{display:none!important}
@@ -26,6 +26,11 @@
   --ink:#1e1a17;--paper:#fbf6ea;--paper-dk:#d9ccb0;--red:#d6332b;--red-dk:#8f1d17;--navy:#22324a;--navy-dk:#121c2b;--gold:#f2c14e;--gold-dk:#a07b1c;
   --disp:'Dela Gothic One','Hiragino Sans',sans-serif;
 }
+/* 背の低い横向き: 言語ボタンの地球と▾を畳んで、上の表示に重ならないようにする */
+@media (max-height:430px){#bLang svg:first-child{display:none}#bLang::after{display:none}#bLang{min-width:44px}}
+/* 韓国語（2026-12-02） */
+:root:lang(ko){--disp:'Gothic A1','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+html:lang(ko),html:lang(ko) body{font-family:'Gothic A1','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
 html{background:var(--navy);touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%;color:var(--paper);font-family:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic',sans-serif;-webkit-tap-highlight-color:transparent;word-break:auto-phrase;line-break:strict;overflow-wrap:anywhere}
 body{overflow:hidden;background:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -282,7 +287,7 @@ body.playing #bLang{display:none}
 <div id="fx"></div>
 
 <div id="corner">
-  <button id="bLang" type="button" aria-label="Language"><span id="langTxt">EN</span></button>
+  <button id="bLang" type="button" aria-label="Language"><span id="langTxt">JA</span></button>
   <button id="bMute" type="button" aria-label="Sound">
     <svg id="icOn" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
     <svg id="icOff" viewBox="0 0 24 24" hidden><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -290,7 +295,7 @@ body.playing #bLang{display:none}
 </div>
 
 <main id="vTitle" class="view">
-  <h1 class="logo"><span class="main" data-t="titleHtml"></span><span class="sub" data-t="sub"></span><svg class="seal" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="#d6332b" stroke-width="5"/><circle cx="40" cy="40" r="28" fill="none" stroke="#d6332b" stroke-width="2"/><text x="40" y="51" text-anchor="middle" font-family="Dela Gothic One, sans-serif" font-size="30" fill="#d6332b">済</text></svg></h1>
+  <h1 class="logo"><span class="main" data-t="titleHtml"></span><span class="sub" data-t="sub"></span><svg class="seal" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="none" stroke="#d6332b" stroke-width="5"/><circle cx="40" cy="40" r="28" fill="none" stroke="#d6332b" stroke-width="2"/><text x="40" y="51" text-anchor="middle" id="sealTxt" font-family="Dela Gothic One, Gothic A1, Apple SD Gothic Neo, sans-serif" font-size="30" fill="#d6332b">済</text></svg></h1>
   <div class="tBottom">
     <div class="bossLine"><div class="bf" data-face="normal"></div><div class="bubble"><small data-t="boss"></small><span data-t="lead"></span></div></div>
     <div class="stRow"><button class="btn red" id="bStart" type="button"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="9" rx="2"/><path d="M5 15h14v3H5zM4 21h16"/></svg><span data-t="start"></span></button><button id="bHow" class="qSq" type="button" aria-label="遊び方"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9.2a3.1 3.1 0 1 1 4.6 2.7c-1 .6-1.6 1.2-1.6 2.4M12 17.8h.01" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -358,9 +363,11 @@ body.playing #bLang{display:none}
 })();
 </script>
 <script src="data.js?v=3"></script>
+<script src="ko.js?v=1"></script>
+<script src="lmenu.js?v=1b"></script>
 <script src="snd.js?v=3"></script>
-<script type="module" src="game.js?v=7"></script>
-<script src="support.js?v=7" data-ja="朱肉" data-en="an ink pad"></script>
+<script type="module" src="game.js?v=8"></script>
+<script src="support.js?v=8" data-ja="朱肉" data-en="an ink pad" data-ko="인주"></script>
 <script>(function(){var g=document.querySelector('.agRow');if(!g)return;var a=g.firstElementChild,x=g.lastElementChild;function f(){var h=a.offsetHeight;if(h>8)x.style.width=h+'px'}if(window.ResizeObserver)new ResizeObserver(f).observe(a);f()})()</script>
 <script>(function(){var a=document.getElementById('bStart'),x=document.getElementById('bHow');if(!a||!x)return;function f(){var h=Math.min(Math.max(a.offsetHeight,44),60);if(a.offsetHeight>8){x.style.width=h+'px';x.style.height=h+'px'}}if(window.ResizeObserver)new ResizeObserver(f).observe(a);f()})()</script>
 </body>
