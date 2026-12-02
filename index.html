@@ -368,7 +368,7 @@ body.playing #bLang{display:none}
 <script src="snd.js?v=3"></script>
 <script type="module" src="game.js?v=8"></script>
 <script src="support.js?v=8" data-ja="朱肉" data-en="an ink pad" data-ko="인주"></script>
-<script>(function(){var g=document.querySelector('.agRow');if(!g)return;var a=g.firstElementChild,x=g.lastElementChild;function f(){var h=a.offsetHeight;if(h>8)x.style.width=h+'px'}if(window.ResizeObserver)new ResizeObserver(f).observe(a);f()})()</script>
-<script>(function(){var a=document.getElementById('bStart'),x=document.getElementById('bHow');if(!a||!x)return;function f(){var h=Math.min(Math.max(a.offsetHeight,44),60);if(a.offsetHeight>8){x.style.width=h+'px';x.style.height=h+'px'}}if(window.ResizeObserver)new ResizeObserver(f).observe(a);f()})()</script>
+<script>(function(){var g=document.querySelector('.agRow');if(!g)return;var a=g.firstElementChild,x=g.lastElementChild;function f(){var h=a.offsetHeight;if(h>8&&x.style.width!==h+'px')x.style.width=h+'px'}if(window.ResizeObserver)new ResizeObserver(function(){requestAnimationFrame(f)}).observe(a);f()})()</script>
+<script>(function(){var a=document.getElementById('bStart'),x=document.getElementById('bHow');if(!a||!x)return;function f(){var h=Math.min(Math.max(a.offsetHeight,44),60);if(a.offsetHeight>8&&x.style.width!==h+'px'){x.style.width=h+'px';x.style.height=h+'px'}}if(window.ResizeObserver)new ResizeObserver(function(){requestAnimationFrame(f)}).observe(a);f()})()</script>
 </body>
 </html>
