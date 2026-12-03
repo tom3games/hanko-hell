@@ -711,7 +711,7 @@ function drawSeal(x, cx, cy, r, txt, rot, col) {
 }
 function fitText(x, s, cx, cy, maxW) { let sz = parseFloat(x.font); const fam = x.font.replace(/^.*?px\s*/, ''); while (x.measureText(s).width > maxW && sz > 12) { sz -= 2; x.font = `${sz}px ${fam}` } x.fillText(s, cx, cy) }
 function wrapText(x, s, X, Y, maxW, lh) {
-  const parts = S.lang === 'ja' ? [...s] : s.split(' ').map((w, i, a) => i < a.length - 1 ? w + ' ' : w)
+  const parts = S.lang === 'ja' ? [...s] : s.replace(/ /g, ' \u0000').replace(/\u0000$/, '').split('\u0000')
   let line = '', y = Y; for (const p of parts) { if (x.measureText(line + p).width > maxW && line) { x.fillText(line, X, y); y += lh; line = '' } line += p } x.fillText(line, X, y)
 }
 async function cardBlob() { const c = await drawCard(); return new Promise(r => c.toBlob(r, 'image/png')) }
